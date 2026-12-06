@@ -1,0 +1,487 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Titration Simulator</title>
+<style>
+:root {
+  font-family: Arial, Helvetica, sans-serif;
+  color: #edf2ff;
+  background: #101827;
+  --panel: #1a2639;
+  --muted: #a9b6ca;
+  --accent: #65d6c4;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px 16px; }
+main { max-width: 900px; margin: auto; }
+header { text-align: center; margin-bottom: 24px; }
+h1 { font-size: 28px; margin: 0 0 8px; }
+header p { color: var(--muted); margin: 0; }
+.panel {
+  background: var(--panel);
+  border: 1px solid #2b3b53;
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+h2 { font-size: 17px; margin: 0 0 16px; }
+.chemicals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.chemical {
+  background: #121e30;
+  padding: 14px;
+  border-radius: 10px;
+}
+.chemical span { color: var(--muted); font-size: 12px; display: block; }
+.chemical strong { display: block; margin-top: 6px; }
+.lab {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  align-items: center;
+}
+.setup {
+  min-height: 250px;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 16px;
+  background: #142238;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.burette {
+  position: absolute;
+  top: 15px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 24px;
+  height: 95px;
+  border: 2px solid #b9d0e6;
+  border-top: 0;
+  border-radius: 0 0 7px 7px;
+  background: linear-gradient(to bottom, #d9e9f4 0 35%, #70b5d4 35% 100%);
+  opacity: .9;
+}
+.burette::after {
+  content: "";
+  position: absolute;
+  bottom: -12px;
+  left: 9px;
+  height: 13px;
+  width: 3px;
+  background: #b9d0e6;
+}
+.drop {
+  position: absolute;
+  top: 110px;
+  left: 50%;
+  width: 7px;
+  height: 10px;
+  border-radius: 50% 50% 50% 0;
+  background: #6fb7df;
+  transform: translateX(-50%) rotate(-45deg);
+}
+.flask {
+  width: 155px;
+  height: 125px;
+  position: relative;
+  border: 4px solid #d2e0ee;
+  border-top: 0;
+  border-radius: 12px 12px 48px 48px;
+  background: rgba(255,255,255,.04);
+  overflow: hidden;
+  clip-path: polygon(34% 0, 66% 0, 66% 35%, 100% 100%, 0 100%, 34% 35%);
+}
+.flask-liquid {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 72%;
+  background: #2679df;
+  transition: background .2s, height .2s;
+  opacity: .9;
+}
+.flask-neck {
+  position: absolute;
+  width: 49px;
+  height: 32px;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  border-left: 4px solid #d2e0ee;
+  border-right: 4px solid #d2e0ee;
+}
+.flask-label {
+  position: absolute;
+  bottom: 35px;
+  left: 0;
+  width: 100%;
+  text-align: center;
+  color: white;
+  font-size: 12px;
+  font-weight: bold;
+  text-shadow: 0 1px 3px #17212b;
+}
+.setup-caption {
+  position: absolute;
+  bottom: 5px;
+  left: 0;
+  width: 100%;
+  text-align: center;
+  color: var(--muted);
+  font-size: 11px;
+}
+.indicator {
+  text-align: center;
+  background: #121e30;
+  border-radius: 12px;
+  padding: 18px;
+}
+.swatch {
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  margin: 4px auto 14px;
+  border: 4px solid #d5e2ef;
+  background: #2679df;
+  box-shadow: 0 0 20px rgba(100,180,255,.12);
+  transition: background .2s;
+}
+.indicator strong { display: block; }
+.indicator p { color: var(--muted); font-size: 13px; margin: 7px 0 0; }
+.controls { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+button {
+  border: 0;
+  border-radius: 10px;
+  padding: 12px 17px;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+.primary { background: var(--accent); color: #10252b; flex: 1; }
+.secondary { background: #30435c; color: #edf2ff; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+.readings {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 16px;
+}
+.reading {
+  background: #121e30;
+  border-radius: 10px;
+  padding: 13px;
+}
+.reading span { color: var(--muted); font-size: 12px; display: block; }
+.reading strong { display: block; font-size: 21px; margin-top: 7px; }
+.status {
+  margin-top: 14px;
+  padding: 12px;
+  border-radius: 9px;
+  background: #20364a;
+  color: #c7e8e3;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.chart-wrap {
+  width: 100%;
+  overflow: hidden;
+  background: #121e30;
+  border-radius: 12px;
+  padding: 10px;
+}
+svg { display: block; width: 100%; height: auto; }
+.axis-label { fill: #a9b6ca; font-size: 11px; }
+.gridline { stroke: #34445a; stroke-width: 1; }
+.curve { fill: none; stroke: #65d6c4; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.endpoint { stroke: #ffbd69; stroke-width: 1.5; stroke-dasharray: 5 4; }
+.marker { fill: #ffbd69; stroke: #fff1d9; stroke-width: 2; }
+.note { color: var(--muted); font-size: 12px; line-height: 1.5; margin: 14px 0 0; }
+@media (max-width: 600px) {
+  body { padding: 18px 12px; }
+  h1 { font-size: 24px; }
+  .panel { padding: 15px; }
+  .lab { grid-template-columns: 1fr; }
+  .setup { min-height: 230px; }
+  .readings { grid-template-columns: 1fr; }
+  .reading strong { font-size: 19px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Titration Simulator</h1>
+    <p>Add acid drop by drop and discover the endpoint</p>
+  </header>
+
+  <section class="panel">
+    <h2>Your reaction</h2>
+    <div class="chemicals">
+      <div class="chemical">
+        <span>In the flask</span>
+        <strong>25 mL NaOH · 0.1 M</strong>
+      </div>
+      <div class="chemical">
+        <span>In the burette</span>
+        <strong>HCl · 0.1 M</strong>
+      </div>
+    </div>
+    <p class="note">A strong base is titrated with a strong acid. Bromothymol blue is used as the indicator.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Watch the titration</h2>
+    <div class="lab">
+      <div class="setup">
+        <div class="burette"></div>
+        <div class="drop"></div>
+        <div class="flask">
+          <div class="flask-liquid" id="flaskLiquid"></div>
+          <div class="flask-label">NaOH + indicator</div>
+        </div>
+        <div class="setup-caption">Acid is added from the burette</div>
+      </div>
+      <div class="indicator">
+        <div class="swatch" id="indicatorSwatch"></div>
+        <strong id="indicatorColor">Blue</strong>
+        <p id="indicatorDescription">Alkaline solution</p>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="primary" id="addDrop">+ Add 1 drop</button>
+      <button class="secondary" id="addFive">+ Add 5 drops</button>
+      <button class="secondary" id="reset">Reset</button>
+    </div>
+
+    <div class="readings">
+      <div class="reading">
+        <span>Current pH</span>
+        <strong id="phValue">13.00</strong>
+      </div>
+      <div class="reading">
+        <span>Acid added</span>
+        <strong id="volumeValue">0.00 mL</strong>
+      </div>
+      <div class="reading">
+        <span>Drop count</span>
+        <strong id="dropValue">0</strong>
+      </div>
+    </div>
+    <div class="status" id="status">The solution is alkaline. Add acid to begin the titration.</div>
+  </section>
+
+  <section class="panel">
+    <h2>Live pH curve</h2>
+    <div class="chart-wrap">
+      <svg id="phChart" viewBox="0 0 600 300" role="img" aria-label="Live graph of pH against acid volume added">
+        <g id="chartGrid"></g>
+        <line id="endpointLine" class="endpoint" x1="0" y1="0" x2="0" y2="0"></line>
+        <polyline id="phCurve" class="curve" points=""></polyline>
+        <circle id="currentMarker" class="marker" cx="0" cy="0" r="6"></circle>
+        <text x="300" y="290" text-anchor="middle" class="axis-label">Volume of acid added (mL)</text>
+        <text x="15" y="145" text-anchor="middle" class="axis-label" transform="rotate(-90 15 145)">pH</text>
+        <text id="endpointLabel" class="axis-label" y="25">Equivalence point</text>
+      </svg>
+    </div>
+    <p class="note">The equivalence point occurs when the moles of added HCl equal the initial moles of NaOH. The steep pH change near 25 mL marks the endpoint region.</p>
+  </section>
+
+  <p class="note">Model assumptions: 0.1 M strong acid and strong base, 25 mL initial base, and 0.25 mL per drop. pH is calculated from the excess acid or base after dilution. The indicator colour is an approximate visual representation of bromothymol blue's transition range.</p>
+</main>
+
+<script>
+const initialBaseVolume = 25;
+const acidConcentration = 0.1;
+const baseConcentration = 0.1;
+const dropVolume = 0.25;
+const maxVolume = 35;
+const equivalenceVolume = initialBaseVolume * baseConcentration / acidConcentration;
+
+let acidVolume = 0;
+let dropCount = 0;
+
+const addDropButton = document.getElementById("addDrop");
+const addFiveButton = document.getElementById("addFive");
+const resetButton = document.getElementById("reset");
+const chartGrid = document.getElementById("chartGrid");
+const phCurve = document.getElementById("phCurve");
+const currentMarker = document.getElementById("currentMarker");
+
+const chart = {
+  left: 55,
+  right: 575,
+  top: 25,
+  bottom: 255
+};
+
+function calculatePH(volume) {
+  const baseMoles = baseConcentration * initialBaseVolume / 1000;
+  const acidMoles = acidConcentration * volume / 1000;
+  const totalVolume = (initialBaseVolume + volume) / 1000;
+  const excess = baseMoles - acidMoles;
+
+  if (Math.abs(excess) < 1e-12) return 7;
+
+  if (excess > 0) {
+    const hydroxide = excess / totalVolume;
+    const pOH = -Math.log10(hydroxide);
+    return 14 - pOH;
+  }
+
+  const hydrogen = -excess / totalVolume;
+  return -Math.log10(hydrogen);
+}
+
+function getIndicatorColor(ph) {
+  if (ph >= 7.6) {
+    const amount = Math.min(1, (ph - 7.6) / 2);
+    return {
+      name: "Blue",
+      description: "Alkaline solution",
+      color: `rgb(${Math.round(40 - 20 * amount)}, ${Math.round(145 + 35 * amount)}, ${Math.round(205 + 30 * amount)})`
+    };
+  }
+
+  if (ph <= 6.0) {
+    return {
+      name: "Yellow",
+      description: "Acidic solution",
+      color: "#f0cf45"
+    };
+  }
+
+  const fraction = (ph - 6.0) / 1.6;
+  const red = Math.round(240 - 180 * fraction);
+  const green = Math.round(207 + 10 * fraction);
+  const blue = Math.round(69 + 30 * fraction);
+
+  return {
+    name: "Green",
+    description: "Near the indicator transition range",
+    color: `rgb(${red}, ${green}, ${blue})`
+  };
+}
+
+function xPosition(volume) {
+  return chart.left + (volume / maxVolume) * (chart.right - chart.left);
+}
+
+function yPosition(ph) {
+  return chart.bottom - (ph / 14) * (chart.bottom - chart.top);
+}
+
+function drawGrid() {
+  let content = "";
+
+  for (let ph = 0; ph <= 14; ph += 2) {
+    const y = yPosition(ph);
+    content += `<line class="gridline" x1="${chart.left}" y1="${y}" x2="${chart.right}" y2="${y}"></line>`;
+    content += `<text class="axis-label" x="${chart.left - 12}" y="${y + 4}" text-anchor="end">${ph}</text>`;
+  }
+
+  for (let volume = 0; volume <= maxVolume; volume += 5) {
+    const x = xPosition(volume);
+    content += `<line class="gridline" x1="${x}" y1="${chart.top}" x2="${x}" y2="${chart.bottom}"></line>`;
+    content += `<text class="axis-label" x="${x}" y="${chart.bottom + 18}" text-anchor="middle">${volume}</text>`;
+  }
+
+  chartGrid.innerHTML = content;
+
+  const endpointX = xPosition(equivalenceVolume);
+  const endpointLine = document.getElementById("endpointLine");
+  endpointLine.setAttribute("x1", endpointX);
+  endpointLine.setAttribute("x2", endpointX);
+  endpointLine.setAttribute("y1", chart.top);
+  endpointLine.setAttribute("y2", chart.bottom);
+
+  const endpointLabel = document.getElementById("endpointLabel");
+  endpointLabel.setAttribute("x", endpointX + 6);
+  endpointLabel.textContent = "Equivalence point";
+}
+
+function drawCurve() {
+  const points = [];
+
+  for (let volume = 0; volume <= maxVolume; volume += 0.1) {
+    const ph = calculatePH(volume);
+    points.push(`${xPosition(volume).toFixed(2)},${yPosition(ph).toFixed(2)}`);
+  }
+
+  phCurve.setAttribute("points", points.join(" "));
+}
+
+function updateDisplay() {
+  const ph = calculatePH(acidVolume);
+  const indicator = getIndicatorColor(ph);
+
+  document.getElementById("phValue").textContent = ph.toFixed(2);
+  document.getElementById("volumeValue").textContent = acidVolume.toFixed(2) + " mL";
+  document.getElementById("dropValue").textContent = dropCount;
+
+  document.getElementById("indicatorSwatch").style.background = indicator.color;
+  document.getElementById("flaskLiquid").style.background = indicator.color;
+  document.getElementById("indicatorColor").textContent = indicator.name;
+  document.getElementById("indicatorDescription").textContent = indicator.description;
+
+  currentMarker.setAttribute("cx", xPosition(acidVolume));
+  currentMarker.setAttribute("cy", yPosition(ph));
+
+  if (acidVolume === 0) {
+    document.getElementById("status").textContent =
+      "The solution is alkaline. Add acid to begin the titration.";
+  } else if (acidVolume < equivalenceVolume - 0.5) {
+    document.getElementById("status").textContent =
+      "The solution is still alkaline. Keep adding acid as the pH moves toward the equivalence point.";
+  } else if (acidVolume <= equivalenceVolume + 0.5) {
+    document.getElementById("status").textContent =
+      "You are at the endpoint region! The indicator is changing colour as the acid neutralises the base.";
+  } else {
+    document.getElementById("status").textContent =
+      "The acid is now in excess. The solution is acidic and the indicator has turned yellow.";
+  }
+
+  addDropButton.disabled = acidVolume >= maxVolume;
+  addFiveButton.disabled = acidVolume >= maxVolume;
+}
+
+function addAcid(numberOfDrops) {
+  if (acidVolume >= maxVolume) return;
+
+  const addedDrops = Math.min(
+    numberOfDrops,
+    Math.floor((maxVolume - acidVolume) / dropVolume)
+  );
+
+  acidVolume = Math.min(maxVolume, acidVolume + addedDrops * dropVolume);
+  dropCount += addedDrops;
+
+  updateDisplay();
+}
+
+function resetTitration() {
+  acidVolume = 0;
+  dropCount = 0;
+  updateDisplay();
+}
+
+addDropButton.addEventListener("click", () => addAcid(1));
+addFiveButton.addEventListener("click", () => addAcid(5));
+resetButton.addEventListener("click", resetTitration);
+
+drawGrid();
+drawCurve();
+updateDisplay();
+</script>
+</body>
+</html>
